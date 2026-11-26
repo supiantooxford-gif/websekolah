@@ -133,10 +133,157 @@ function voting_nilai(string $sql, array $param = [], $bawaan = 0)
     }
 }
 
-/** Nilai satu kunci `pengaturan` aplikasi e-Voting. */
+/**
+ * Kunci `pengaturan` yang di aplikasi e-Voting bersifat GLOBAL (`lembaga_id` = 0), bukan milik
+ * satu madrasah. Menyalin dari `PENGATURAN_GLOBAL_BAWAAN` aplikasi e-Voting.
+ */
+const VOTING_KUNCI_GLOBAL = ['seed_contoh', 'depan_judul', 'depan_ket', 'depan_logo'];
+
+/** Kunci pembanding nama lembaga (huruf kecil, tanpa tanda baca/spasi). */
+function voting_kunci_nama(string $t): string
+{
+    $t = strtolower(trim($t));
+    return preg_replace('/[^a-z0-9]+/', '', $t) ?? '';
+}
+
+/** Apakah tabel `$tabel` punya kolom `$kolom` (skema e-Voting lama belum punya `lembaga_id`). */
+function voting_ada_kolom(string $tabel, string $kolom): bool
+{
+    static $cache = [];
+    $tanda = $tabel . '.' . $kolom;
+    if (array_key_exists($tanda, $cache)) {
+        return $cache[$tanda];
+    }
+    $cache[$tanda] = false;
+    if (!voting_siap()) {
+        return false;
+    }
+    foreach (voting_all('PRAGMA table_info(' . $tabel . ')') as $k) {
+        if ((string) ($k['name'] ?? '') === $kolom) {
+            $cache[$tanda] = true;
+            break;
+        }
+    }
+    return $cache[$tanda];
+}
+
+/**
+ * Apakah basis data e-Voting memakai skema MULTI MADRASAH (tabel `lembaga` berisi data)?
+ * Sejak e-Voting OSIM v2.0.0 satu basis data dipakai banyak madrasah: nama lembaga pindah ke
+ * tabel `lembaga`, dan `paslon`/`suara`/`pemilih`/`pengaturan` dipisah dengan `lembaga_id`.
+ */
+function voting_multilembaga(): bool
+{
+    static $multi = null;
+    if ($multi !== null) {
+        return $multi;
+    }
+    $multi = false;
+    if (!voting_siap()) {
+        return false;
+    }
+    $ada = (int) voting_nilai(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'lembaga'", [], 0
+    );
+    if ($ada === 0) {
+        return $multi = false;   // skema lama: satu lembaga, nama di `pengaturan.nama_lembaga`
+    }
+    return $multi = ((int) voting_nilai('SELECT COUNT(*) FROM lembaga', [], 0)) > 0;
+}
+
+/**
+ * Id madrasah pada aplikasi e-Voting yang datanya milik situs ini (`VOTING_LEMBAGA`).
+ * 0 = tidak ada lembaga yang cocok ATAU basis data masih berskema lama (satu lembaga).
+ */
+function voting_lembaga_id(): int
+{
+    static $id = null;
+    if ($id !== null) {
+        return $id;
+    }
+    $id = 0;
+    if (!voting_multilembaga()) {
+        return $id;
+    }
+    $target = voting_kunci_nama(defined('VOTING_LEMBAGA') ? (string) VOTING_LEMBAGA : '');
+    // Tanpa nama target: pakai lembaga aktif pertama (satu-satunya sumber data).
+    foreach (voting_all('SELECT id, nama FROM lembaga ORDER BY aktif DESC, id') as $l) {
+        $k = voting_kunci_nama((string) ($l['nama'] ?? ''));
+        if ($k === '') {
+            continue;
+        }
+        if ($target === '') {
+            return $id = (int) $l['id'];
+        }
+        if ($k === $target) {
+            return $id = (int) $l['id'];
+        }
+        // Toleransi salah ketik tanda baca/singkatan ("MA." vs "MA"): hanya bila kedua nama cukup
+        // panjang, supaya nama pendek (mis. "MA") tidak mencocokkan madrasah mana pun.
+        if (strlen($k) >= 6 && strlen($target) >= 6 && (str_contains($k, $target) || str_contains($target, $k))) {
+            return $id = (int) $l['id'];
+        }
+    }
+    return $id;
+}
+
+/** Nama lembaga pemilik data (untuk kepala papan & keterangan). */
+function voting_lembaga_nama(): string
+{
+    $id = voting_lembaga_id();
+    if ($id > 0) {
+        $n = (string) voting_nilai('SELECT nama FROM lembaga WHERE id = ?', [$id], '');
+        if ($n !== '') {
+            return $n;
+        }
+    }
+    if (voting_multilembaga()) {
+        $nama = [];
+        foreach (voting_all('SELECT nama FROM lembaga ORDER BY aktif DESC, id') as $l) {
+            $nama[] = (string) ($l['nama'] ?? '');
+        }
+        return implode(', ', array_filter($nama));
+    }
+    // Skema lama: nama lembaga disimpan pada `pengaturan`.
+    $v = voting_nilai('SELECT nilai FROM pengaturan WHERE kunci = ?', ['nama_lembaga'], null);
+    return $v === null ? '' : (string) $v;
+}
+
+/**
+ * Nilai satu kunci `pengaturan` aplikasi e-Voting — UNTUK MADRASAH PEMILIK DATA.
+ * Kunci global (`VOTING_KUNCI_GLOBAL`) dibaca dari `lembaga_id` = 0.
+ */
 function voting_setting(string $kunci, string $bawaan = ''): string
 {
-    $v = voting_nilai('SELECT nilai FROM pengaturan WHERE kunci = ?', [$kunci], null);
+    $id = voting_lembaga_id();
+    if ($kunci === 'nama_lembaga') {
+        $n = voting_lembaga_nama();
+        return $n !== '' ? $n : $bawaan;
+    }
+    if ($kunci === 'jenis_lembaga') {
+        if ($id > 0) {
+            $j = (string) voting_nilai('SELECT jenis FROM lembaga WHERE id = ?', [$id], '');
+            if ($j !== '') {
+                return $j;
+            }
+        } elseif (!voting_multilembaga()) {
+            $v = voting_nilai('SELECT nilai FROM pengaturan WHERE kunci = ?', ['jenis_lembaga'], null);
+            if ($v !== null && (string) $v !== '') {
+                return (string) $v;
+            }
+        }
+        return $bawaan;
+    }
+    if (voting_multilembaga() && voting_ada_kolom('pengaturan', 'lembaga_id')) {
+        $global = in_array($kunci, VOTING_KUNCI_GLOBAL, true);
+        if (!$global && $id <= 0) {
+            return $bawaan;   // tidak ada madrasah yang cocok → jangan baca milik madrasah lain
+        }
+        $v = voting_nilai('SELECT nilai FROM pengaturan WHERE lembaga_id = ? AND kunci = ?',
+            [$global ? 0 : $id, $kunci], null);
+    } else {
+        $v = voting_nilai('SELECT nilai FROM pengaturan WHERE kunci = ?', [$kunci], null);
+    }
     $v = $v === null ? '' : (string) $v;
     return $v !== '' ? $v : $bawaan;
 }
@@ -147,11 +294,11 @@ function voting_lembaga_cocok(): bool
     if (!defined('VOTING_LEMBAGA') || (string) VOTING_LEMBAGA === '') {
         return true;
     }
-    $kunci = static function (string $t): string {
-        $t = strtolower(trim($t));
-        return preg_replace('/[^a-z0-9]+/', '', $t) ?? '';
-    };
-    return $kunci(voting_setting('nama_lembaga')) === $kunci((string) VOTING_LEMBAGA);
+    if (voting_multilembaga()) {
+        return voting_lembaga_id() > 0;
+    }
+    // Skema lama (satu lembaga): nama lembaga ada pada `pengaturan`.
+    return voting_kunci_nama(voting_lembaga_nama()) === voting_kunci_nama((string) VOTING_LEMBAGA);
 }
 
 // =====================================================================================
@@ -184,7 +331,8 @@ function voting_foto(array $p): string
  */
 function voting_hasil(): array
 {
-    $buka = voting_setting('tampilkan_hasil', '0') === '1';
+    // Bawaan aplikasi e-Voting: `tampilkan_hasil` = '1' (hasil terbuka) bila kuncinya belum ada.
+    $buka = voting_setting('tampilkan_hasil', '1') === '1';
     $out = [
         'buka'      => $buka,
         'pemilihan' => voting_setting('nama_pemilihan', 'Pemilihan Ketua & Wakil Ketua'),
@@ -202,18 +350,30 @@ function voting_hasil(): array
         return $out;
     }
 
+    // Saringan madrasah: skema e-Voting baru memisahkan data per `lembaga_id`, sehingga angka
+    // madrasah lain TIDAK boleh ikut terhitung (mis. data MTsS pada basis data yang sama).
+    $lid = voting_lembaga_id();
+    $saring = [];
+    foreach (['suara', 'pemilih', 'paslon'] as $t) {
+        $saring[$t] = ($lid > 0 && voting_ada_kolom($t, 'lembaga_id')) ? ' WHERE lembaga_id = ?' : '';
+    }
+    $par = $saring['suara'] !== '' ? [$lid] : [];
+
     $peta = [];
-    foreach (voting_all('SELECT paslon_id, COUNT(*) AS n FROM suara GROUP BY paslon_id') as $r) {
+    foreach (voting_all('SELECT paslon_id, COUNT(*) AS n FROM suara' . $saring['suara']
+        . ' GROUP BY paslon_id', $par) as $r) {
         $peta[(int) $r['paslon_id']] = (int) $r['n'];
     }
-    $sah = (int) voting_nilai('SELECT COUNT(*) FROM suara', [], 0);
-    $dpt = (int) voting_nilai('SELECT COUNT(*) FROM pemilih', [], 0);
+    $sah = (int) voting_nilai('SELECT COUNT(*) FROM suara' . $saring['suara'], $par, 0);
+    $dpt = (int) voting_nilai('SELECT COUNT(*) FROM pemilih' . $saring['pemilih'],
+        $saring['pemilih'] !== '' ? [$lid] : [], 0);
     $masuk = min($sah, $dpt > 0 ? max($sah, 0) : $sah);   // satu pemilih = satu surat suara
     $belum = max(0, $dpt - $masuk);
 
     $paslon = [];
     $i = 0;
-    foreach (voting_all('SELECT * FROM paslon ORDER BY nomor, id') as $p) {
+    foreach (voting_all('SELECT * FROM paslon' . $saring['paslon'] . ' ORDER BY nomor, id',
+        $saring['paslon'] !== '' ? [$lid] : []) as $p) {
         $jml = $peta[(int) $p['id']] ?? 0;
         // Mengikuti aplikasi: paslon nonaktif tanpa suara tidak ditampilkan di papan hasil.
         if ((int) $p['aktif'] !== 1 && $jml === 0) {
@@ -329,11 +489,12 @@ function voting_papan(): void
         return;
     }
     if (!voting_lembaga_cocok()) {
+        $dimuat = voting_lembaga_nama();
         echo '<div class="vt-papan" id="papanVoting">'
             . '<section class="vt-blok"><div class="vt-kosong">' . ikon('papan', 34)
             . '<h3>Data e-Voting bukan untuk sekolah/madrasah ini</h3>'
             . '<p>Basis data aplikasi e-Voting yang terbaca memuat pemilihan milik
-                 <b>' . e(voting_setting('nama_lembaga', '(tidak diketahui)')) . '</b>, sedangkan halaman ini
+                 <b>' . e($dimuat !== '' ? $dimuat : '(tidak diketahui)') . '</b>, sedangkan halaman ini
                  khusus untuk <b>' . e((string) VOTING_LEMBAGA) . '</b>. Tanyakan kepada pengelola aplikasi.</p>'
             . '</div></section></div>';
         return;

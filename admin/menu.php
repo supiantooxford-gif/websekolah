@@ -5,6 +5,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../inc/init.php';
 require_once __DIR__ . '/../inc/admin_helpers.php';
+require_once __DIR__ . '/../inc/video_tepi.php';   // v1.20.0 — kotak video YouTube di kanan teks (halaman Sejarah)
 require_login();
 
 $JENIS = ['beranda', 'halaman', 'profil_lengkap', 'struktur_organisasi', 'bos', 'sarpras', 'perpustakaan', 'supervisi', 'voting', 'pendaftar', 'edm', 'perangkat', 'kohort', 'pip', 'guru', 'siswa', 'alumni',
@@ -16,6 +17,20 @@ $JENIS = ['beranda', 'halaman', 'profil_lengkap', 'struktur_organisasi', 'bos', 
 $aksi = (string) ($_POST['aksi'] ?? $_GET['aksi'] ?? '');
 $pesan = '';
 $galat = '';
+
+// -------------------------------------------------------------------------------------
+// v1.20.0 — VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS (halaman Sejarah).
+// Formulir terpisah di kartu `#cardVideoTepi` (aksi `video_tepi`), hanya tampil saat menyunting
+// halaman Sejarah. Satu sumber aturan ada di `inc/video_tepi.php`.
+// -------------------------------------------------------------------------------------
+if ($aksi === 'video_tepi') {
+    if (!csrf_sah()) {
+        csrf_gagal();
+    }
+    $hasil = video_tepi_simpan($_POST);
+    flash($hasil['pesan'], $hasil['galat'] ? 'err' : 'ok');
+    redirect('menu.php?edit=' . (int) ($_POST['id'] ?? 0) . '#cardVideoTepi');
+}
 
 if ($aksi !== '' && in_array($aksi, ['simpan', 'hapus', 'naik', 'turun', 'toggle'], true)) {
     if ($aksi === 'naik' || $aksi === 'turun') {
@@ -242,4 +257,53 @@ admin_atas('Menu & Halaman');
         </div>
     </form>
 </div>
+
+<?php /* =====================================================================================
+   v1.20.0 — KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS (permintaan pemilik pada halaman
+   Sejarah yang ditandai kotak merah: "buatkan tempat untuk upload thumbail youtube").
+   Kartu ini HANYA muncul saat menyunting halaman Sejarah (keputusan pemilik: hanya halaman itu),
+   dan formulirnya TERPISAH (aksi `video_tepi`) supaya unggahan berkas tidak mengganggu
+   penyimpanan menu/isi halaman.
+   ===================================================================================== */ ?>
+<?php if ($edit && video_tepi_aktif((string) $edit['slug'])): ?>
+    <?php $vt = video_tepi_setelan(); ?>
+    <div class="kartu" id="cardVideoTepi" style="margin-top:24px">
+        <h2>Video YouTube di Kanan Teks (Halaman <?= e($edit['label']) ?>)</h2>
+        <p class="mut kecil">
+            Thumbnail yang diunggah tampil <strong>mengapung di kanan isi halaman</strong>, sehingga tulisan mengalir
+            mengelilinginya. Klik thumbnail atau tombol putar → video diputar pada <strong>popup di halaman ini</strong>.
+        </p>
+        <form method="post" action="menu.php?edit=<?= (int) $edit['id'] ?>" enctype="multipart/form-data">
+            <?= csrf_field() ?>
+            <input type="hidden" name="aksi" value="video_tepi">
+            <input type="hidden" name="id" value="<?= (int) $edit['id'] ?>">
+            <div class="form-2">
+                <div class="form-baris">
+                    <label for="video_tepi_youtube">Tautan Video YouTube</label>
+                    <input type="text" id="video_tepi_youtube" name="video_tepi_youtube" maxlength="300"
+                           placeholder="https://www.youtube.com/watch?v=…" value="<?= e($vt['tautan']) ?>">
+                    <div class="bantuan">
+                        Boleh juga bentuk <em>https://youtu.be/…</em>, <em>/shorts/…</em>, atau ID videonya (11 karakter).
+                        Kosongkan isian ini lalu klik Simpan untuk menghapus kotak video dari halaman.
+                    </div>
+                </div>
+                <div class="form-baris">
+                    <label for="video_tepi_judul">Keterangan Video (opsional)</label>
+                    <input type="text" id="video_tepi_judul" name="video_tepi_judul" maxlength="120"
+                           placeholder="<?= e(VIDEO_TEPI_JUDUL_BAWAAN) ?>" value="<?= e($vt['judul'] === VIDEO_TEPI_JUDUL_BAWAAN ? '' : $vt['judul']) ?>">
+                    <div class="bantuan">Tulisan kecil di bawah thumbnail. Kosong = “<?= e(VIDEO_TEPI_JUDUL_BAWAAN) ?>”.</div>
+                </div>
+            </div>
+            <?php blok_gambar('video_tepi_thumb', (string) $vt['thumb'], 'Thumbnail YouTube (Gambar Unggahan)', true,
+                'JPG/PNG/GIF/WEBP, maksimal 15 MB. Disarankan bentuk 16:9 (mis. 1280×720). Belum diunggah = memakai thumbnail bawaan YouTube.'); ?>
+            <div class="aksi-form">
+                <button type="submit" class="tombol"><?= ikon('simpan', 17) ?> Simpan Video</button>
+                <?php if ($vt['ada']): ?>
+                    <a class="tombol tombol-garis" target="_blank" rel="noopener"
+                       href="../<?= e(menu_url($edit)) ?>#videoTepi"><?= ikon('mata', 16) ?> Lihat di Halaman</a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </div>
+<?php endif; ?>
 <?php admin_bawah(); ?>

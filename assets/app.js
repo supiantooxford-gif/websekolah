@@ -749,6 +749,41 @@
       dlg.addEventListener('close', function () { isi.setAttribute('src', ''); });
     })();
 
+    /* ---------------- POPUP pemutar video kotak mengapung (halaman Sejarah) ----------------
+       v1.20.0 — kotak thumbnail yang MENGAPUNG DI KANAN TEKS (`inc/video_tepi.php`) membuka popup
+       pemutar YouTube. Pola sama dengan popup video beranda: `src` iframe diisi SAAT DIKLIK lalu
+       DIKOSONGKAN saat ditutup supaya videonya berhenti. Tanpa JavaScript tautan thumbnya membuka
+       video di YouTube (tab baru), jadi tidak pernah jalan buntu. */
+    (function () {
+      var dlg = document.getElementById('dialogVideoTepi');
+      var isi = document.getElementById('videoTepiIsi');
+      var nama = document.getElementById('videoTepiNama');
+      if (!dlg || !isi) { return; }
+      function tutup() {
+        if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
+      }
+      document.addEventListener('click', function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('[data-video-tepi]') : null;
+        if (!a) { return; }
+        var yt = a.getAttribute('data-yt') || '';
+        if (!/^[A-Za-z0-9_-]{11}$/.test(yt)) { return; }   // tak sah → biarkan tautannya berjalan
+        ev.preventDefault();
+        isi.setAttribute('src', 'https://www.youtube.com/embed/' + yt + '?autoplay=1&rel=0');
+        if (nama) { nama.textContent = a.getAttribute('data-judul') || 'Video Madrasah'; }
+        if (typeof dlg.showModal === 'function') {
+          if (!dlg.open) { dlg.showModal(); }
+        } else {
+          dlg.setAttribute('open', 'open');
+        }
+      });
+      Array.prototype.slice.call(dlg.querySelectorAll('[data-tutup-dialog]')).forEach(function (b) {
+        b.addEventListener('click', function () { isi.setAttribute('src', ''); tutup(); });
+      });
+      // Klik latar gelap atau tombol Esc → hentikan video.
+      dlg.addEventListener('click', function (ev) { if (ev.target === dlg) { isi.setAttribute('src', ''); tutup(); } });
+      dlg.addEventListener('close', function () { isi.setAttribute('src', ''); });
+    })();
+
     /* ---------------- Efek kartu pada perangkat SENTUH ----------------
        Kartu Data Guru (`.guru-kartu`) memakai efek sorot lewat CSS `:hover` — efek itu tidak pernah
        tampil di perangkat sentuh. Skrip ini hanya PELENGKAP: saat kartu disentuh, kelas `tersentuh`

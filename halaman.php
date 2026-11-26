@@ -39,8 +39,14 @@ require_once __DIR__ . '/inc/kohort.php';       // halaman "Kohort Siswa" (tabel
 require_once __DIR__ . '/inc/prestasi_kelas.php'; // blok "Kartu Prestasi Siswa per Kelas" (peringkat 1-3)
 require_once __DIR__ . '/inc/guru.php';          // data guru: TMT, masa kerja, popup & tampilan tabel
 require_once __DIR__ . '/inc/kurikulum.php';     // MENU KURIKULUM: Kaldik, Jadwal Mengajar, Dokumen Kurikulum
+require_once __DIR__ . '/inc/video_tepi.php';    // v1.20.0 — kotak video YouTube mengapung di kanan teks (halaman Sejarah)
 
 $induk = menu_induk_dari((int) $m['id']);
+
+// v1.20.0 — KOTAK VIDEO MENGAPUNG DI KANAN TEKS: HANYA untuk halaman Sejarah (keputusan pemilik).
+// Markup kotak + popup pemutarnya disediakan `inc/video_tepi.php` (satu sumber aturan).
+// `video_tepi_ada()` dipakai supaya kotak/penutup apung/popup TIDAK dicetak saat videonya belum diisi.
+$videoTepi = $m['jenis'] === 'halaman' && video_tepi_aktif((string) $m['slug']) && video_tepi_ada();
 $guru = $m['jenis'] === 'guru' ? all("SELECT * FROM guru WHERE status = 'aktif' ORDER BY urutan, nama") : [];
 
 // ---- Data Siswa & Data Alumni (menu Kesiswaan) ----
@@ -341,7 +347,11 @@ if (!$halamanBos) {
             <?php if ($m['jenis'] === 'prestasi_siswa'): ?>
                 <?php pk_papan(); ?>
             <?php endif; ?>
+            <?php /* v1.20.0 — kotak video YouTube MENGAPUNG DI KANAN TEKS (halaman Sejarah). Ditulis
+                     SEBELUM isi halaman supaya tulisan mengalir mengelilinginya. */ ?>
+            <?php if ($videoTepi): ?><?= video_tepi_kotak() ?><?php endif; ?>
             <?= bersihkan_html((string) $m['isi']) ?>
+            <?php if ($videoTepi): ?><div class="video-tepi-tutup" aria-hidden="true"></div><?php endif; ?>
             <?php if ($m['jenis'] === 'guru'): ?>
                 <?php if (!$guru): ?>
                     <p class="mut">Data guru dan tenaga kependidikan belum diisi.</p>
@@ -619,4 +629,7 @@ if (!$halamanBos) {
         <?php endif; ?>
     </div>
 </section>
+<?php /* v1.20.0 — POPUP PEMUTAR video kotak mengapung (halaman Sejarah). `src` iframe sengaja
+         kosong saat halaman dimuat; diisi saat thumbnail diklik, dikosongkan lagi saat ditutup. */ ?>
+<?php if ($videoTepi): ?><?php video_tepi_dialog(); ?><?php endif; ?>
 <?php situs_bawah(); ?>

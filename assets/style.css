@@ -460,7 +460,42 @@ dialog.dialog-video .video-isi{position:relative;aspect-ratio:16/9;background:#0
   overflow:hidden;margin-bottom:14px}
 dialog.dialog-video .video-isi iframe{width:100%;height:100%;border:0;display:block}
 dialog.dialog-video p.video-ket{margin:0 0 4px;font-size:.85rem;color:var(--mut)}
-@media print{ .video-beranda,dialog.dialog-video{display:none !important} }
+
+/* ==========================================================================
+   KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS — halaman "Sejarah" (v1.20.0)
+   Permintaan pemilik (kotak merah di kanan isi halaman Sejarah): thumbnail diunggah sendiri,
+   tombol putar, video diputar pada POPUP, dan tulisan halaman MENGALIR mengelilingi kotaknya.
+   Patokan ukuran: kotak ≈ 38% lebar isi halaman (maks 430px) supaya teks tetap nyaman dibaca.
+   ========================================================================== */
+.video-tepi{float:right;width:38%;min-width:290px;max-width:430px;margin:4px 0 20px 26px}
+.video-tepi-tautan{display:block;position:relative;border-radius:14px;overflow:hidden;
+  border:1px solid #d9cfa4;background:#0d1f18;color:#fff;text-decoration:none;
+  box-shadow:0 10px 26px rgba(11,74,51,.18);transition:box-shadow .2s ease,transform .2s ease}
+.video-tepi-gambar{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0d1f18}
+/* `max-width:none` + `border-radius:0` menimpa aturan umum `.artikel img` (v1.1.0). */
+.artikel .video-tepi-gambar img{width:100%;height:100%;max-width:none;object-fit:cover;
+  border-radius:0;display:block;transition:transform .35s ease}
+.video-tepi-main{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:56px;height:56px;border-radius:50%;background:rgba(197,20,7,.92);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.32),0 0 0 4px rgba(255,255,255,.28);
+  transition:transform .2s ease,background .2s ease}
+.video-tepi-main svg{width:26px;height:26px}
+.video-tepi-ket{display:block;padding:10px 13px;font-size:.85rem;font-weight:700;line-height:1.35;
+  background:var(--hijau-tua);color:#fff;border-top:2px solid var(--emas)}
+.video-tepi-tautan:focus-visible{outline:3px solid var(--emas-terang);outline-offset:3px}
+@media (hover:hover){
+  .video-tepi-tautan:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(11,74,51,.24)}
+  .video-tepi-tautan:hover .video-tepi-gambar img{transform:scale(1.05)}
+  .video-tepi-tautan:hover .video-tepi-main{transform:translate(-50%,-50%) scale(1.08);background:#e02b20}
+}
+/* Di layar sempit kotak TIDAK mengapung: selebar isi halaman, teks di bawahnya. */
+@media (max-width:760px){
+  .video-tepi{float:none;width:100%;max-width:none;min-width:0;margin:0 0 20px}
+}
+/* Penutup apung supaya `.artikel` tetap membungkus kotaknya walau isi halaman pendek. */
+.video-tepi-tutup{display:block;clear:both;height:0;overflow:hidden}
+@media print{ .video-beranda,.video-tepi,dialog.dialog-video{display:none !important} }
 
 /* ---------- footer ---------- */
 .situs-kaki{background:linear-gradient(150deg,#082f21,#0b4a33);color:#cfe6da;margin-top:40px}

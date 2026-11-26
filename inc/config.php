@@ -673,7 +673,44 @@ define('APP_SUB', 'Website Resmi Sekolah/Madrasah');
 //         (d) TAMPILAN: kartu Keunggulan & Program Unggulan masing-masing punya tombol
 //         Tambah + formulirnya sendiri (sebelumnya tidak ada tombol Tambah sehingga terasa
 //         'tidak bisa menambahkan'); (e) tombol PPDB pada menu navigasi diperkecil.
-define('APP_VERSION', '1.19.1');
+// 1.20.0 = KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS — halaman "Sejarah" (tanpa perubahan skema).
+//   Permintaan pemilik (tangkapan layar halaman Sejarah yang diberi kotak merah di kanan teks):
+//   *"Pada bagian yang saya tandai warna merah buatkan tempat untuk upload thumbail youtube"*.
+//   Keputusan pemilik: (1) thumbnail DIUNGGAH sendiri + tombol putar, videonya diputar pada POPUP
+//   (tetap di halaman); (2) kotak ini HANYA pada halaman Sejarah; (3) kotaknya MENGAPUNG di KANAN
+//   teks sehingga tulisan mengalir mengelilinginya.
+//   (a) MODUL BARU **`inc/video_tepi.php`** = SATU SUMBER ATURAN: `VIDEO_TEPI_SLUG` ('sejarah'),
+//       `video_tepi_aktif()`, `video_tepi_setelan()`, `video_tepi_simpan()`, `video_tepi_kotak()`,
+//       `video_tepi_dialog()`. Nilai disimpan pada tabel `pengaturan` (kunci `video_tepi_youtube`,
+//       `video_tepi_thumb`, `video_tepi_judul`) — TIDAK ada tabel/kolom baru.
+//   (b) PANEL ADMIN **`admin/menu.php`** → kartu **`#cardVideoTepi`** ("Video YouTube di Kanan Teks")
+//       yang HANYA muncul saat menyunting halaman Sejarah: tautan YouTube (watch/youtu.be/shorts/
+//       embed/ID), keterangan opsional, dan **unggah thumbnail** lewat media proxy (hanya URL CDN
+//       yang disimpan). Tautan dikosongkan + Simpan = kotak video dihapus.
+//   (c) HALAMAN PUBLIK **`halaman.php`**: kotak `.video-tepi` (float kanan, ≈38% lebar isi, maks
+//       430px) dicetak SEBELUM isi halaman supaya teks mengalir mengelilinginya + penutup apung;
+//       klik thumbnail → **popup** `dialog#dialogVideoTepi` (iframe YouTube, `src` dikosongkan lagi
+//       saat popup ditutup). Tanpa JavaScript tautannya membuka video di YouTube (tab baru).
+//   (d) Di layar ≤760px kotak TIDAK mengapung (selebar isi halaman); kotak disembunyikan saat cetak.
+// 1.20.1 = MENU "INFORMASI → E-VOTING OSIM" DIPERBAIKI UNTUK E-VOTING MULTI MADRASAH (tanpa
+//   perubahan skema). Kejadian nyata: halaman live menampilkan **"Data e-Voting bukan untuk
+//   sekolah/madrasah ini — memuat pemilik (tidak diketahui)"** sesudah aplikasi e-Voting OSIM naik
+//   ke v2.0.0 (satu basis data = banyak madrasah).
+//   (a) SEBAB: sejak e-Voting v2.0.0 **nama lembaga tidak lagi disimpan di `pengaturan.nama_lembaga`**
+//       melainkan pada tabel **`lembaga`**, dan `paslon`/`suara`/`pemilih`/`pengaturan` dipisah
+//       dengan **`lembaga_id`**. Modul lama membaca `pengaturan` tanpa saringan lembaga → nama
+//       lembaga terbaca kosong → halaman menolak menampilkan papan hasil.
+//   (b) PERBAIKAN (`inc/voting.php`): madrasah pemilik data dicari di tabel `lembaga` dengan
+//       pembanding nama tanpa tanda baca (`voting_lembaga_id()`), nama lembaga dibaca dari tabel itu
+//       (`voting_lembaga_nama()`), dan SELURUH angka (paslon/suara/pemilih) disaring `lembaga_id`
+//       sehingga data madrasah lain pada basis data yang sama (mis. MTsS Sirojuth Tholibiin
+//       Sidomukti) TIDAK ikut terhitung/tampil.
+//   (c) Basis data e-Voting **skema lama** (satu lembaga, tanpa tabel `lembaga`) tetap terbaca
+//       seperti sebelumnya; `tampilkan_hasil` bawaan mengikuti aplikasi (= '1' bila kuncinya belum
+//       ada). Aturan "mengikuti setelan aplikasi" TIDAK berubah: bila panitia belum membuka hasil
+//       ke publik, halaman hanya menampilkan keterangan "hasil belum dibuka".
+//   Uji: `bash websk_uji_voting.sh` (ditambah uji multi madrasah) + `bash websk_uji_voting_ui.sh`.
+define('APP_VERSION', '1.20.1');
 define('APP_AUTHOR', 'Supianto');
 define('APP_AUTHOR_JABATAN', 'Pengembang Aplikasi');
 

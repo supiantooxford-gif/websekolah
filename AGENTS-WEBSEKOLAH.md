@@ -1,4 +1,4 @@
-# Website Sekolah (web-sekolah/) — v1.19.1, skema v35
+# Website Sekolah (web-sekolah/) — v1.20.1, skema v35
 
 Aplikasi **website sekolah/madrasah** (satu lembaga) dengan panel admin: halaman depan
 memuat slider besar berketerangan, keunggulan, program unggulan, berita terbaru, agenda,
@@ -81,7 +81,10 @@ Live: **https://supianto.vibecoder.co.id/web-sekolah** (publish: slug `web-sekol
   **`kurikulum.php`** (MENU KURIKULUM: panel publik **Kaldik Operasional** (gambar kalender),
   **Jadwal Mengajar** (tabel per hari — mendatar saat dicetak), dan **Dokumen Kurikulum** (kartu
   dokumen + unduhan yang dialirkan server); di-`require` `halaman.php`, `kurikulum_unduh.php`, dan
-  `admin/kurikulum.php` — lihat v1.18.0).
+  `admin/kurikulum.php` — lihat v1.18.0),
+  **`video_tepi.php`** (KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS halaman **Sejarah**: setelan,
+  simpan + unggah thumbnail, markup kotak, dan popup pemutarnya; di-`require` `halaman.php` &
+  `admin/menu.php` — lihat v1.20.0).
 - Panel tambahan: `admin/cetak_alumni.php` (lembar cetak Data Alumni A4 mendatar, mengikuti saringan
   halaman Data Alumni — lihat v1.16.2), **`admin/kurikulum.php`** (MENU KURIKULUM: tiga tab isian —
   Kaldik Operasional, Jadwal Mengajar, Dokumen Kurikulum; penjaganya
@@ -428,9 +431,10 @@ sebagai cadangan tautan lama.
   (Playwright): empat kartu statistik & kartu menu sebaris, **keempat grafik benar-benar tergambar**
   (`Chart.getChart`), saringan TA/semester mengubah angka lewat antarmuka, tombol cetak 0 & saat
   media cetak tabel rinci (nama guru) + grafik disembunyikan, HP 390px, tanpa luapan/galat konsol.
-- `bash websk_uji_voting.sh` — **83 pemeriksaan** halaman **Informasi e-Voting OSIM** (papan hasil
+- `bash websk_uji_voting.sh` — **102 pemeriksaan** halaman **Informasi e-Voting OSIM** (papan hasil
   Real-Count: setelan aplikasi dihormati, angka sama dengan basis data e-Voting, endpoint JSON,
-  kerahasiaan pemilih, baca-saja, migrasi v21) — lihat bagian v1.8.3.
+  kerahasiaan pemilih, baca-saja, migrasi v21, **isolasi data antar madrasah** + penolakan sopan
+  saat nama lembaga tidak cocok) — lihat bagian v1.8.3 & v1.20.1.
 - `bash websk_uji_voting_ui.sh` (+ `websk_uji_voting_ui.js`, **47**) — pemeriksaan terukur
   (Playwright): keadaan "hasil belum dibuka", dua grafik tergambar, angka **berubah SENDIRI tanpa
   memuat ulang** setelah suara baru masuk di basis data, penyegaran berhenti saat tab disembunyikan
@@ -441,6 +445,119 @@ sebagai cadangan tautan lama.
   ⚠️ **`websk_uji.sh` SELALU menguji pada SALINAN di `/tmp/websk_app`** (tanpa `data/`), karena basis
   data aplikasi yang sudah dipublikasikan bersifat READ-ONLY dari Bash dan uji tidak boleh menyentuh
   data asli pemilik.
+
+
+## v1.20.1 — MENU "INFORMASI → E-VOTING OSIM" HIDUP LAGI DI E-VOTING MULTI MADRASAH — tanpa perubahan skema
+
+Kejadian nyata (tangkapan layar pemilik, halaman live): **"Data e-Voting bukan untuk
+sekolah/madrasah ini — Basis data aplikasi e-Voting yang terbaca memuat pemilik milik
+(tidak diketahui)"**, padahal panitia MA. Sirojuth Tholibiin Mootilango sudah punya 3 paslon & 62
+pemilih pada aplikasi e-Voting OSIM.
+
+### Penyebab
+Aplikasi **e-Voting OSIM naik ke v2.0.0 (multi madrasah)**:
+* nama lembaga **tidak lagi** disimpan pada `pengaturan.nama_lembaga`, melainkan pada tabel
+  **`lembaga`** (id 1 = MA. Sirojuth Tholibiin Mootilango, id 2 = MTsS. Sirojuth Tholibiin Sidomukti);
+* `paslon`, `suara`, `pemilih`, dan `pengaturan` **dipisah per `lembaga_id`**.
+Modul lama membaca `pengaturan` tanpa saringan lembaga → nama lembaga terbaca kosong → halaman
+menolak menampilkan papan hasil.
+
+### Perbaikan (`inc/voting.php`)
+* **`voting_multilembaga()`** + **`voting_ada_kolom()`** — mengenali skema baru (ada tabel `lembaga`
+  berisi data), dengan cadangan untuk basis data **skema lama** (satu lembaga).
+* **`voting_lembaga_id()`** — mencari id madrasah milik situs ini dari `VOTING_LEMBAGA`
+  (pembanding `voting_kunci_nama()`: huruf kecil tanpa tanda baca, toleransi "MA." vs "MA" hanya
+  bila kedua nama ≥ 6 karakter).
+* **`voting_lembaga_nama()`** — nama lembaga dibaca dari tabel `lembaga` (dipakai kepala papan &
+  keterangan). Saat tidak cocok, keterangannya menyebut nama lembaga yang ADA di basis data.
+* **`voting_setting()`** — kunci non-global dibaca `WHERE lembaga_id = <id>` (kunci global
+  `seed_contoh`/`depan_*` dari `lembaga_id = 0`); tanpa lembaga yang cocok, TIDAK membaca milik
+  madrasah lain. `tampilkan_hasil` bawaan **'1'** = mengikuti bawaan aplikasi e-Voting.
+* **`voting_hasil()`** — `suara`/`pemilih`/`paslon` **disaring `lembaga_id`**, sehingga data
+  madrasah lain pada basis data yang sama tidak ikut terhitung (ada ujinya).
+* Aturan pemilik **TIDAK berubah**: bila panitia belum membuka hasil ke publik, halaman hanya
+  menampilkan keterangan "hasil belum dibuka" tanpa satu angka pun, dan angkanya berjalan sendiri
+  tiap 5 detik begitu dibuka.
+* Uji: `bash websk_uji_voting.sh` (**102**) + `bash websk_uji_voting_ui.sh` (**47**) +
+  `bash websk_cek_live.sh` (**195**, salinan data asli).
+* ⚠️ Saat modul ini diuji/diperluas: setiap query baru ke basis data e-Voting **wajib** menyaring
+  `lembaga_id` (kalau tidak, angka MTsS ikut tercampur), dan uji yang menulis ke `suara`/`paslon`
+  **wajib** mengisi `lembaga_id` (kolom NOT NULL, bawaan 0).
+
+
+## v1.20.0 — KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS (halaman Sejarah) — tanpa perubahan skema
+
+Permintaan pemilik (tangkapan layar halaman **Sejarah** dengan kotak merah di kanan teks):
+> *"Pada bagian yang saya tandai warna merah buatkan tempat untuk upload thumbail youtube"*
+
+Jawaban pemilik atas tiga pertanyaan perancangan (JANGAN diubah tanpa bertanya):
+1. **Thumbnail unggahan + tombol putar**, videonya diputar pada **POPUP** (tetap di halaman).
+2. **HANYA halaman Sejarah.**
+3. Kotaknya **MENGAPUNG di kanan teks** (tulisan mengalir mengelilinginya) seperti pada gambar.
+
+### A. Satu sumber aturan: `inc/video_tepi.php` (modul BARU)
+- `VIDEO_TEPI_SLUG` = **`'sejarah'`**, `VIDEO_TEPI_JUDUL_BAWAAN` = `'Video Madrasah'`.
+- `video_tepi_aktif($slug)` → apakah halaman itu memakai kotak ini.
+- `video_tepi_setelan()` → `tautan`, `yt` (id YouTube), `thumb`, `gambar` (thumbnail unggahan **atau**
+  thumbnail bawaan `i.ytimg.com/vi/<id>/hqdefault.jpg` bila belum diunggah), `judul`, `ada`.
+- `video_tepi_ada()` → tautan YouTube sudah sah (dipakai halaman publik supaya kotak/penutup
+  apung/popup **tidak dicetak** saat videonya belum diisi).
+- `video_tepi_simpan($post)` → menyimpan isian panel (validasi + unggah thumbnail lewat
+  `unggah_gambar()` → media proxy; **hanya URL CDN** yang disimpan).
+- `video_tepi_kotak()` → markup kotak mengapung; `video_tepi_dialog()` → popup pemutar.
+
+### B. Tempat penyimpanan (TANPA tabel/kolom baru — skema tetap v35)
+Tabel `pengaturan`, kunci: **`video_tepi_youtube`**, **`video_tepi_thumb`** (URL media proxy),
+**`video_tepi_judul`**.
+Aturan simpan: tautan kosong = **kotak video dihapus** (thumbnail dibiarkan supaya tidak perlu
+unggah ulang); tautan yang tidak dikenali YouTube **ditolak** dan tidak ada yang berubah; unggahan
+thumbnail gagal = **seluruh isian dibatalkan** (tidak ada tampilan setengah berubah).
+`youtube_id()` (sudah ada) menerima `watch?v=`, `youtu.be/`, `/shorts/`, `/live/`, `/embed/`, atau
+ID mentah 11 karakter.
+
+### C. Panel admin: `admin/menu.php` → kartu `#cardVideoTepi`
+- Muncul **HANYA saat menyunting halaman Sejarah** (`video_tepi_aktif($edit['slug'])`) — halaman lain
+  dan formulir "Tambah Menu Baru" tidak menampilkannya.
+- Formulir **TERPISAH** (aksi POST **`video_tepi`**, `enctype="multipart/form-data"`) supaya unggahan
+  berkas tidak mengganggu penyimpanan menu/isi halaman; isian: Tautan YouTube (teks, menerima semua
+  bentuk), Keterangan Video (opsional), `blok_gambar()` untuk thumbnail (pratinjau + centang hapus).
+- ⚠️ `enctype` WAJIB ada di formulir itu — tanpa itu `$_FILES` kosong dan unggahan diam-diam gagal.
+
+### D. Halaman publik: `halaman.php`
+- `$videoTepi = jenis === 'halaman' && video_tepi_aktif(slug) && video_tepi_ada()`.
+- Kotak ditulis **SEBELUM** `bersihkan_html($m['isi'])` di dalam `<article class="artikel">` — urutan
+  ini WAJIB, kalau tidak tulisan tidak mengalir mengelilinginya. Setelah isi ada penutup apung
+  `.video-tepi-tutup` (`clear:both`).
+- Popup `dialog#dialogVideoTepi` dicetak sebelum `situs_bawah()`; `src` iframe **kosong** saat
+  halaman dimuat, diisi saat thumbnail diklik, dikosongkan lagi saat popup ditutup (`initVideoTepi()`
+  di `assets/app.js`). Tanpa JavaScript tautannya membuka video di YouTube (tab baru).
+
+### E. Gaya (`assets/style.css`) — `.video-tepi*`
+`float:right;width:38%;min-width:290px;max-width:430px;margin:4px 0 20px 26px`; thumbnail 16:9
+`object-fit:cover`; tombol putar bulat merah 56px di tengah; keterangan pada bilah hijau tua bergaris
+emas; **`@media (max-width:760px)` → `float:none;width:100%`** (di HP kotak selebar isi halaman);
+disembunyikan saat **cetak**.
+⚠️ Aturan umum `.artikel img{max-width:100%;height:auto}` (v1.1.0) menimpa ukuran gambar, jadi gambar
+thumbnail WAJIB memakai selektor **`.artikel .video-tepi-gambar img`** (`max-width:none;
+border-radius:0`) — kalau tidak, gambar tidak memenuhi kotak.
+
+### F. Uji
+- `bash websk_uji_video_tepi.sh` (**84**): modul & penjaga, kartu hanya di halaman Sejarah, skema
+  tetap v35 tanpa tabel baru, simpan tautan + **unggah thumbnail sungguhan** (media proxy), kotak
+  dicetak SEBELUM isi halaman (posisi byte), halaman lain tidak terpengaruh, tautan tak sah ditolak,
+  berkas bukan gambar ditolak, keterangan bawaan, hapus thumbnail, hapus kotak, CSRF, penanda
+  gaya/skrip, 8 halaman tetap 200, log PHP bersih.
+- `bash websk_uji_video_tepi_ui.sh` (+ `.js`, **38**, Playwright): kartu hanya di halaman Sejarah,
+  unggah lewat antarmuka, kotak di KANAN isi halaman & menempel tepi kanan (padding 30px), lebar
+  290–430px, berada di ATAS teks, gambar **termuat** (`naturalWidth>0`) dengan `object-fit:cover`,
+  tombol putar 56px sejajar tengah, **bukti tulisan mengalir**: rect PER BARIS teks
+  (`Range.getClientRects`) berhenti sebelum tepi kiri kotak, klik thumbnail → popup terbuka + iframe
+  `youtube.com/embed/<id>?autoplay=1`, tutup/latar gelap mengosongkan iframe, halaman Profil tanpa
+  kotak, HP 390px tanpa luapan & kotak selebar isi, 1440px tanpa luapan, tanpa galat konsol.
+- Suite lama tetap lulus: `websk_admin_ui.js` (**485**), `websk_uji_rute.sh` (**108**),
+  `websk_ukur.js` (**SEMUA UKURAN OK**).
+✅ **SISA 2 GAGAL e-Voting OSIM SUDAH DIPERBAIKI di v1.20.1** (lihat bagian v1.20.1 di bawah:
+`websk_cek_live.sh` kini **195 lulus, 0 gagal**).
 
 
 ## v1.19.0 — INPUT JADWAL DIPERCEPAT: CENTANG BEBERAPA KELAS SEKALIGUS (tanpa perubahan skema)
