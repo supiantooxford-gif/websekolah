@@ -280,9 +280,9 @@ admin_atas('Identitas Sekolah');
                     Simpan formulir untuk menerapkan logo baru.
                 </div>
             </div>
-            <div class="kartu mt24">
+            <div class="kartu mt24" id="kepalaFoto">
                 <h2>Foto <?= e(kepala_label()) ?></h2>
-                <p class="mut kecil">Foto ini ditampilkan di atas kartu <strong>Sambutan <?= e(kepala_label()) ?></strong> pada halaman depan. Disarankan foto berdiri (potret) dengan perbandingan 4:5.</p>
+                <p class="mut kecil">Foto ini ditampilkan di atas kartu <strong>Sambutan <?= e(kepala_label()) ?></strong> pada halaman depan, dan <strong>mengapung di kanan teks</strong> halaman menu <strong>Sambutan <?= e(kepala_label()) ?></strong>. Disarankan foto berdiri (potret) dengan perbandingan 4:5.</p>
                 <?php blok_gambar('kepala_foto', (string) ($s['kepala_foto'] ?? ''), 'Foto ' . kepala_label(), true, 'JPG/PNG/WEBP, maksimal 15 MB.'); ?>
                 <?php if (foto_kepala() === ''): ?>
                     <div class="kotak-info mt16" style="margin-top:14px">Belum ada foto — halaman depan memakai bulatan inisial nama kepala sebagai gantinya.</div>

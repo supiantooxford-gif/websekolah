@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../inc/init.php';
 require_once __DIR__ . '/../inc/admin_helpers.php';
 require_once __DIR__ . '/../inc/video_tepi.php';   // v1.20.0 — kotak video YouTube di kanan teks (halaman Sejarah)
+require_once __DIR__ . '/../inc/foto_kepala_tepi.php'; // v1.21.0 — foto kepala di kanan teks (halaman Sambutan)
 require_login();
 
 $JENIS = ['beranda', 'halaman', 'profil_lengkap', 'struktur_organisasi', 'bos', 'sarpras', 'perpustakaan', 'supervisi', 'voting', 'pendaftar', 'edm', 'perangkat', 'kohort', 'pip', 'guru', 'siswa', 'alumni',
@@ -304,6 +305,55 @@ admin_atas('Menu & Halaman');
                 <?php endif; ?>
             </div>
         </form>
+    </div>
+<?php endif; ?>
+
+<?php /* =====================================================================================
+   v1.21.0 — FOTO KEPALA MENGAPUNG DI KANAN TEKS (permintaan pemilik pada halaman Sambutan
+   Kepala Madrasah yang ditandai kotak merah: "tambahkan tempat untuk foto kepala madrasah").
+   Kartu ini HANYA muncul saat menyunting halaman Sambutan. TIDAK ada unggahan di sini: fotonya
+   memakai Foto Kepala yang sudah diunggah dari Identitas Sekolah (satu foto untuk beranda &
+   halaman Sambutan, jadi tidak mungkin berbeda). Satu sumber aturan: `inc/foto_kepala_tepi.php`.
+   ===================================================================================== */ ?>
+<?php if ($edit && foto_kepala_tepi_aktif((string) $edit['slug'])): ?>
+    <?php $fotoKepala = trim(foto_kepala()); ?>
+    <div class="kartu" id="cardFotoKepalaTepi" style="margin-top:24px">
+        <h2>Foto <?= e(kepala_label()) ?> di Kanan Teks</h2>
+        <p class="mut kecil">
+            Foto tampil <strong>mengapung di kanan isi halaman <?= e($edit['label']) ?></strong>, sehingga tulisan
+            sambutan mengalir mengelilinginya. Di layar HP foto pindah ke tengah di atas teks.
+        </p>
+        <div class="rasta" style="gap:18px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:0 0 180px">
+                <?php if ($fotoKepala !== ''): ?>
+                    <img src="<?= e($fotoKepala) ?>" alt="Foto <?= e(kepala_label()) ?>"
+                         style="width:180px;aspect-ratio:4/5;object-fit:cover;object-position:center top;
+                                border-radius:12px;border:3px solid var(--emas-muda);background:var(--hijau-muda)">
+                <?php else: ?>
+                    <div class="kotak-info" style="width:180px">Belum ada foto.</div>
+                <?php endif; ?>
+            </div>
+            <div style="flex:1 1 320px;min-width:260px">
+                <p class="kecil" style="margin-top:0">
+                    Foto ini <strong>sama</strong> dengan foto pada kartu Sambutan di halaman depan — diunggah
+                    sekali saja. Nama &amp; NIP di bawah foto diambil dari isian
+                    <strong>Nama <?= e(kepala_label()) ?></strong> dan <strong>NIP</strong> pada Identitas Sekolah.
+                </p>
+                <div class="aksi-form">
+                    <a class="tombol" href="identitas.php#kepalaFoto"><?= ikon('gambar', 17) ?> Unggah / Ganti Foto <?= e(kepala_label()) ?></a>
+                    <?php if ($fotoKepala !== ''): ?>
+                        <a class="tombol tombol-garis" target="_blank" rel="noopener"
+                           href="../<?= e(menu_url($edit)) ?>"><?= ikon('mata', 16) ?> Lihat Halaman</a>
+                    <?php endif; ?>
+                </div>
+                <?php if ($fotoKepala === ''): ?>
+                    <div class="kotak-info" style="margin-top:14px">
+                        Selama fotonya belum diunggah, halaman <?= e($edit['label']) ?> menampilkan teksnya saja
+                        (tanpa kotak foto kosong).
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 <?php endif; ?>
 <?php admin_bawah(); ?>

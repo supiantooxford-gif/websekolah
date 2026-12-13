@@ -497,6 +497,36 @@ dialog.dialog-video p.video-ket{margin:0 0 4px;font-size:.85rem;color:var(--mut)
 .video-tepi-tutup{display:block;clear:both;height:0;overflow:hidden}
 @media print{ .video-beranda,.video-tepi,dialog.dialog-video{display:none !important} }
 
+/* ==========================================================================
+   FOTO KEPALA MENGAPUNG DI KANAN TEKS — halaman "Sambutan Kepala Madrasah" (v1.21.0)
+   Permintaan pemilik (kotak merah di kanan isi halaman Sambutan): tempat foto kepala madrasah.
+   Fotonya memakai Foto Kepala dari panel Identitas Sekolah (satu sumber data), dibingkai emas,
+   dan MENGAPUNG di kanan teks sehingga tulisan sambutan mengalir mengelilinginya.
+   Patokan ukuran: kotak ≈ 31% lebar isi halaman (maks 300px) — sepadan dengan kotak merah
+   pada tangkapan layar pemilik, tanpa membuat baris teks terlalu pendek.
+   ========================================================================== */
+.foto-kepala-tepi{float:right;width:31%;min-width:232px;max-width:300px;margin:2px 0 20px 28px;
+  background:#fff;border:1px solid var(--garis);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 28px rgba(11,74,51,.16)}
+.foto-kepala-tepi-bingkai{display:block;position:relative;background:var(--hijau-muda);
+  border-bottom:3px solid var(--emas)}
+/* `max-width:none` + `border-radius:0` menimpa aturan umum `.artikel img` (v1.1.0). */
+.artikel .foto-kepala-tepi-bingkai img{display:block;width:100%;height:auto;max-width:none;
+  aspect-ratio:4/5;object-fit:cover;object-position:center top;border-radius:0}
+.foto-kepala-tepi-ket{display:flex;flex-direction:column;gap:2px;padding:11px 13px 13px;
+  background:var(--hijau-tua);color:#fff;text-align:center;line-height:1.3}
+.foto-kepala-tepi-nama{font:700 .92rem/1.25 var(--serif);color:#fff}
+.foto-kepala-tepi-peran{font-size:.78rem;color:var(--emas-muda);font-weight:600}
+.foto-kepala-tepi-nip{font-size:.72rem;color:#cfe6da}
+/* Di layar sempit foto TIDAK mengapung: di tengah, selebar kartu yang nyaman. */
+@media (max-width:760px){
+  .foto-kepala-tepi{float:none;width:100%;max-width:280px;min-width:0;margin:0 auto 20px}
+}
+/* Penutup apung supaya `.artikel` tetap membungkus kotaknya walau isi sambutan pendek. */
+.foto-kepala-tepi-tutup{display:block;clear:both;height:0;overflow:hidden}
+/* Saat dicetak foto TETAP tampil (bagian dari isi sambutan), hanya diperkecil. */
+@media print{ .foto-kepala-tepi{width:34%;max-width:70mm;box-shadow:none} }
+
 /* ---------- footer ---------- */
 .situs-kaki{background:linear-gradient(150deg,#082f21,#0b4a33);color:#cfe6da;margin-top:40px}
 /* v1.14.0 — kolom "Menu" pada kaki halaman DIHAPUS (permintaan pemilik), jadi tinggal tiga kolom:

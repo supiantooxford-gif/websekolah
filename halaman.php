@@ -40,6 +40,7 @@ require_once __DIR__ . '/inc/prestasi_kelas.php'; // blok "Kartu Prestasi Siswa 
 require_once __DIR__ . '/inc/guru.php';          // data guru: TMT, masa kerja, popup & tampilan tabel
 require_once __DIR__ . '/inc/kurikulum.php';     // MENU KURIKULUM: Kaldik, Jadwal Mengajar, Dokumen Kurikulum
 require_once __DIR__ . '/inc/video_tepi.php';    // v1.20.0 — kotak video YouTube mengapung di kanan teks (halaman Sejarah)
+require_once __DIR__ . '/inc/foto_kepala_tepi.php'; // v1.21.0 — foto kepala mengapung di kanan teks (halaman Sambutan)
 
 $induk = menu_induk_dari((int) $m['id']);
 
@@ -47,6 +48,10 @@ $induk = menu_induk_dari((int) $m['id']);
 // Markup kotak + popup pemutarnya disediakan `inc/video_tepi.php` (satu sumber aturan).
 // `video_tepi_ada()` dipakai supaya kotak/penutup apung/popup TIDAK dicetak saat videonya belum diisi.
 $videoTepi = $m['jenis'] === 'halaman' && video_tepi_aktif((string) $m['slug']) && video_tepi_ada();
+// v1.21.0 — FOTO KEPALA MENGAPUNG DI KANAN TEKS: HANYA halaman Sambutan Kepala Madrasah
+// (permintaan pemilik). Markup kotaknya disediakan `inc/foto_kepala_tepi.php` (satu sumber aturan);
+// fotonya memakai `sekolah.kepala_foto` yang sudah diunggah dari panel Identitas Sekolah.
+$fotoTepi = $m['jenis'] === 'halaman' && foto_kepala_tepi_aktif((string) $m['slug']) && foto_kepala_tepi_ada();
 $guru = $m['jenis'] === 'guru' ? all("SELECT * FROM guru WHERE status = 'aktif' ORDER BY urutan, nama") : [];
 
 // ---- Data Siswa & Data Alumni (menu Kesiswaan) ----
@@ -350,7 +355,11 @@ if (!$halamanBos) {
             <?php /* v1.20.0 — kotak video YouTube MENGAPUNG DI KANAN TEKS (halaman Sejarah). Ditulis
                      SEBELUM isi halaman supaya tulisan mengalir mengelilinginya. */ ?>
             <?php if ($videoTepi): ?><?= video_tepi_kotak() ?><?php endif; ?>
+            <?php /* v1.21.0 — FOTO KEPALA MENGAPUNG DI KANAN TEKS (halaman Sambutan). Ditulis
+                     SEBELUM isi halaman supaya tulisan sambutan mengalir mengelilinginya. */ ?>
+            <?php if ($fotoTepi): ?><?= foto_kepala_tepi_kotak() ?><?php endif; ?>
             <?= bersihkan_html((string) $m['isi']) ?>
+            <?php if ($fotoTepi): ?><div class="foto-kepala-tepi-tutup" aria-hidden="true"></div><?php endif; ?>
             <?php if ($videoTepi): ?><div class="video-tepi-tutup" aria-hidden="true"></div><?php endif; ?>
             <?php if ($m['jenis'] === 'guru'): ?>
                 <?php if (!$guru): ?>

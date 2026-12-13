@@ -1,4 +1,4 @@
-# Website Sekolah (web-sekolah/) — v1.20.1, skema v35
+# Website Sekolah (web-sekolah/) — v1.21.0, skema v35
 
 Aplikasi **website sekolah/madrasah** (satu lembaga) dengan panel admin: halaman depan
 memuat slider besar berketerangan, keunggulan, program unggulan, berita terbaru, agenda,
@@ -84,7 +84,10 @@ Live: **https://supianto.vibecoder.co.id/web-sekolah** (publish: slug `web-sekol
   `admin/kurikulum.php` — lihat v1.18.0),
   **`video_tepi.php`** (KOTAK VIDEO YOUTUBE MENGAPUNG DI KANAN TEKS halaman **Sejarah**: setelan,
   simpan + unggah thumbnail, markup kotak, dan popup pemutarnya; di-`require` `halaman.php` &
-  `admin/menu.php` — lihat v1.20.0).
+  `admin/menu.php` — lihat v1.20.0),
+  **`foto_kepala_tepi.php`** (FOTO KEPALA MENGAPUNG DI KANAN TEKS halaman **Sambutan Kepala
+  Madrasah**: memakai `sekolah.kepala_foto` yang sudah ada — tanpa unggahan kedua — dan menyediakan
+  markup kotaknya; di-`require` `halaman.php` & `admin/menu.php` — lihat v1.21.0).
 - Panel tambahan: `admin/cetak_alumni.php` (lembar cetak Data Alumni A4 mendatar, mengikuti saringan
   halaman Data Alumni — lihat v1.16.2), **`admin/kurikulum.php`** (MENU KURIKULUM: tiga tab isian —
   Kaldik Operasional, Jadwal Mengajar, Dokumen Kurikulum; penjaganya
@@ -445,6 +448,74 @@ sebagai cadangan tautan lama.
   ⚠️ **`websk_uji.sh` SELALU menguji pada SALINAN di `/tmp/websk_app`** (tanpa `data/`), karena basis
   data aplikasi yang sudah dipublikasikan bersifat READ-ONLY dari Bash dan uji tidak boleh menyentuh
   data asli pemilik.
+
+
+## v1.21.0 — FOTO KEPALA MENGAPUNG DI KANAN TEKS (halaman Sambutan) — tanpa perubahan skema
+
+Permintaan pemilik (tangkapan layar halaman **Sambutan Kepala Madrasah** dengan kotak merah di kanan
+teks):
+> *"lanjutkan aplikasi web sekolah. Yang saya tandai warna merah tambahkan tempat untuk foto kepala madrasah"*
+
+Keputusan (mengikuti pola v1.20.0, JANGAN diubah tanpa bertanya):
+1. Fotonya memakai **Foto Kepala yang SUDAH ADA** (`sekolah.kepala_foto`, panel **Identitas Sekolah →
+   kartu `#kepalaFoto`**) — **TIDAK** ada unggahan kedua, jadi foto di kartu Sambutan beranda dan di
+   halaman Sambutan tidak mungkin berbeda.
+2. Kotak ini **HANYA pada halaman Sambutan** (`FOTO_KEPALA_TEPI_SLUG` = `'sambutan'`).
+3. Kotaknya **MENGAPUNG di kanan teks**, tulisan sambutan mengalir mengelilinginya.
+
+### A. Satu sumber aturan: `inc/foto_kepala_tepi.php` (modul BARU)
+- `FOTO_KEPALA_TEPI_SLUG` = `'sambutan'`; `foto_kepala_tepi_aktif($slug)`;
+  `foto_kepala_tepi_ada()` (foto sudah diunggah → kotak layak dicetak);
+  `foto_kepala_tepi_nip()` (NIP kosong/`-`/`–`/`—`/`.` dianggap tidak diisi);
+  `foto_kepala_tepi_kotak()` (markup `<figure class="foto-kepala-tepi">`).
+- **TANPA tabel/kolom/kunci `pengaturan` baru** (skema tetap **v35**): seluruhnya membaca
+  `sekolah.kepala_foto`, `sekolah.kepala`, `sekolah.nip_kepala`. Berkas tetap URL media proxy apa
+  adanya (sama seperti kartu Sambutan di beranda) — jangan menambahkan pengaliran berkas baru.
+
+### B. Halaman publik: `halaman.php`
+- `$fotoTepi = jenis === 'halaman' && foto_kepala_tepi_aktif(slug) && foto_kepala_tepi_ada()`.
+- Kotak ditulis **SEBELUM** `bersihkan_html($m['isi'])` di dalam `<article class="artikel">` — urutan
+  ini WAJIB (kalau dibalik, tulisan tidak mengalir mengelilinginya); setelah isi ada penutup apung
+  `.foto-kepala-tepi-tutup` (`clear:both`) supaya `.artikel` tetap membungkus kotaknya walau isi
+  sambutannya pendek.
+- Bila foto belum diunggah, **tidak ada** yang dicetak (tanpa bingkai kosong) — halaman tampil seperti
+  sebelumnya.
+
+### C. Gaya (`assets/style.css`) — `.foto-kepala-tepi*`
+`float:right;width:31%;min-width:232px;max-width:300px;margin:2px 0 20px 28px`; bingkai kartu putih
+bergaris + bayangan, foto **potret 4:5** `object-fit:cover` bergaris emas, keterangan pada bilah hijau
+tua (nama tebal, `Kepala <Madrasah/Sekolah>`, NIP). `@media (max-width:760px)` → **`float:none`**, di
+tengah, `max-width:280px`. Saat **cetak** foto TETAP tampil (bagian dari isi sambutan), diperkecil
+(`max-width:70mm`, tanpa bayangan).
+⚠️ Aturan umum `.artikel img{max-width:100%;height:auto}` menimpa ukuran gambar → selektor WAJIB
+**`.artikel .foto-kepala-tepi-bingkai img`** (`max-width:none;border-radius:0`), sama seperti jebakan
+kotak video v1.20.0.
+
+### D. Panel admin
+- **`admin/menu.php`** → kartu `#cardFotoKepalaTepi` muncul **HANYA saat menyunting halaman Sambutan**:
+  pratinjau foto, penjelasan (foto sama dengan kartu Sambutan beranda; nama & NIP dari Identitas), dan
+  tombol ke **`identitas.php#kepalaFoto`**. **Tidak ada** `input type=file` di sini — satu unggahan saja.
+- **`admin/identitas.php`**: kartu Foto Kepala diberi jangkar **`id="kepalaFoto"`** dan keterangannya
+  menyebut bahwa foto juga mengapung di kanan teks halaman Sambutan.
+
+### E. Uji
+- `bash websk_uji_foto_kepala.sh` (**55**): modul & versi, penanda CSS, tanpa foto = tanpa kotak, kotak
+  dicetak **SEBELUM** isi halaman + penutup setelah isi (posisi byte), alt/nama/jabatan/NIP, NIP `-`
+  tidak dicetak, halaman lain (Sejarah, Profil Lengkap, Struktur, beranda) tidak terpengaruh, kartu panel
+  hanya pada halaman Sambutan & tanpa unggahan kedua, jangkar `#kepalaFoto`, log PHP bersih.
+- `bash websk_uji_foto_kepala_ui.sh` (+ `.js`, **39**, Playwright): unggah Foto Kepala lewat panel
+  Identitas (media proxy), isi sambutan panjang lewat penyunting panel, kotak di **KANAN** & menempel
+  tepi kanan (padding 30px), lebar 230–300px, sejajar awal teks, foto **termuat** + `object-fit:cover`
+  + rasio 4:5, keterangan nama/jabatan/NIP, **bukti tulisan mengalir** (rect PER BARIS `Range.getClientRects`
+  berhenti sebelum tepi kiri kotak) dan teks kembali selebar isi halaman setelah kotak, kartu panel hanya
+  di halaman Sambutan, halaman lain tanpa kotak, HP 390px (tidak mengapung, di tengah, tanpa luapan),
+  tanpa galat konsol.
+- Suite lama tetap lulus: `websk_admin_ui.js` (**485**), `websk_uji_video_tepi.sh` (**84**),
+  `websk_cek_live.sh` (**195 lulus, 0 gagal** — salinan data asli).
+⚠️ Pada uji Playwright panel: selector `form button[type=submit]` **salah sasaran** (halaman panel menu
+punya 34 formulir kecil; yang pertama adalah formulir hapus) → pakai **`form[action="menu.php"]
+button[type=submit]`**, dan isi penyunting ditulis ke **`.editor-isi`** (bukan textarea tersembunyi,
+yang disinkronkan dari `.editor-isi` saat formulir dikirim).
 
 
 ## v1.20.1 — MENU "INFORMASI → E-VOTING OSIM" HIDUP LAGI DI E-VOTING MULTI MADRASAH — tanpa perubahan skema

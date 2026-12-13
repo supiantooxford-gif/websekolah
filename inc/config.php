@@ -692,6 +692,24 @@ define('APP_SUB', 'Website Resmi Sekolah/Madrasah');
 //       klik thumbnail → **popup** `dialog#dialogVideoTepi` (iframe YouTube, `src` dikosongkan lagi
 //       saat popup ditutup). Tanpa JavaScript tautannya membuka video di YouTube (tab baru).
 //   (d) Di layar ≤760px kotak TIDAK mengapung (selebar isi halaman); kotak disembunyikan saat cetak.
+// 1.21.0 = FOTO KEPALA MENGAPUNG DI KANAN TEKS — HALAMAN "SAMBUTAN KEPALA MADRASAH" (tanpa
+//   perubahan skema). Permintaan pemilik (tangkapan layar halaman Sambutan yang diberi kotak merah
+//   di kanan teks): *"Yang saya tandai warna merah tambahkan tempat untuk foto kepala madrasah"*.
+//   (a) Modul BARU **`inc/foto_kepala_tepi.php`** = satu sumber aturan: `FOTO_KEPALA_TEPI_SLUG`
+//       (`sambutan`), `foto_kepala_tepi_aktif()`, `foto_kepala_tepi_ada()`,
+//       `foto_kepala_tepi_kotak()`. TANPA kunci `pengaturan` baru & tanpa unggahan kedua —
+//       fotonya memakai **`sekolah.kepala_foto`** (panel Identitas Sekolah → kartu `#kepalaFoto`),
+//       jadi foto di beranda & di halaman Sambutan selalu sama.
+//   (b) **`halaman.php`**: kotak `.foto-kepala-tepi` (float kanan, ≈31% lebar isi, maks 300px)
+//       dicetak SEBELUM isi halaman supaya tulisan sambutan mengalir mengelilinginya + penutup
+//       apung `.foto-kepala-tepi-tutup` sesudahnya. Keterangan di bawah foto: nama kepala,
+//       "Kepala <Madrasah/Sekolah>", dan NIP (bila diisi).
+//   (c) Di layar ≤760px foto TIDAK mengapung (di tengah, maks 280px); saat dicetak foto TETAP
+//       tampil (bagian dari isi sambutan) hanya diperkecil.
+//   (d) Panel **`admin/menu.php`**: kartu `#cardFotoKepalaTepi` muncul saat menyunting halaman
+//       Sambutan — pratinjau foto + tombol ke `identitas.php#kepalaFoto` (tidak ada unggahan
+//       kedua). Bila fotonya belum ada, halaman menampilkan teksnya saja (tanpa kotak kosong).
+//   Uji: `bash websk_uji_foto_kepala.sh` + `bash websk_uji_foto_kepala_ui.sh`.
 // 1.20.1 = MENU "INFORMASI → E-VOTING OSIM" DIPERBAIKI UNTUK E-VOTING MULTI MADRASAH (tanpa
 //   perubahan skema). Kejadian nyata: halaman live menampilkan **"Data e-Voting bukan untuk
 //   sekolah/madrasah ini — memuat pemilik (tidak diketahui)"** sesudah aplikasi e-Voting OSIM naik
@@ -710,7 +728,7 @@ define('APP_SUB', 'Website Resmi Sekolah/Madrasah');
 //       ada). Aturan "mengikuti setelan aplikasi" TIDAK berubah: bila panitia belum membuka hasil
 //       ke publik, halaman hanya menampilkan keterangan "hasil belum dibuka".
 //   Uji: `bash websk_uji_voting.sh` (ditambah uji multi madrasah) + `bash websk_uji_voting_ui.sh`.
-define('APP_VERSION', '1.20.1');
+define('APP_VERSION', '1.21.0');
 define('APP_AUTHOR', 'Supianto');
 define('APP_AUTHOR_JABATAN', 'Pengembang Aplikasi');
 
